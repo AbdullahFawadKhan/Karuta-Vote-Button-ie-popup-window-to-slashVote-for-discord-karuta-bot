@@ -2,11 +2,43 @@ import base64
 import configparser
 import ctypes
 import lzma
-import os
 import shutil
+import time
+
+
+
+import os
 import subprocess
 import sys
-import time
+
+# If launched as a .py file, rename self to .pyw, relaunch with pythonw.exe, and exit immediately
+if sys.platform == "win32" and __file__.lower().endswith(".py"):
+    current_path = os.path.abspath(__file__)
+    pyw_path = current_path[:-3] + ".pyw"
+
+    try:
+        os.replace(current_path, pyw_path)
+    except Exception:
+        # Fallback if replace fails for any reason
+        pyw_path = current_path
+
+    if pyw_path.lower().endswith(".pyw"):
+        py_dir = os.path.dirname(sys.executable)
+        pythonw = os.path.join(py_dir, "pythonw.exe")
+        if not os.path.exists(pythonw):
+            pythonw = sys.executable
+
+        # 0x00000008 = DETACHED_PROCESS, 0x08000000 = CREATE_NO_WINDOW
+        subprocess.Popen(
+            [pythonw, pyw_path, *sys.argv[1:]],
+            creationflags=0x00000008 | 0x08000000,
+            close_fds=True,
+        )
+        sys.exit(0)
+
+
+
+
 
 # Force-hide the console window on Windows even if launched with python.exe
 if sys.platform == "win32":
